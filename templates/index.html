@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="search-section">
+    <form id="weatherForm">
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="cityInput" 
+                name="city" 
+                placeholder="Enter city name (e.g., London, Tokyo, New York)" 
+                required
+                autocomplete="off"
+            >
+            <button type="submit" class="btn-search">
+                <i class="fas fa-search"></i> Search
+            </button>
+        </div>
+    </form>
+    
+    <!-- Error message display -->
+    <div id="errorMessage" class="error-message" style="display: none;"></div>
+</section>
+
+<!-- Weather display (shown only after successful search) -->
+<div id="weatherContainer" style="display: none;">
+    <section class="weather-card">
+        <div class="weather-header">
+            <div class="location-info">
+                <h2 id="cityName"></h2>
+                <p id="regionInfo" class="region"></p>
+            </div>
+            <div class="weather-icon-large">
+                <i id="weatherIcon" class="fas"></i>
+            </div>
+        </div>
+        
+        <div class="weather-main">
+            <div class="temperature-section">
+                <span id="temperature" class="temperature"></span>
+                <span class="unit">°C</span>
+            </div>
+            <p id="weatherDescription" class="weather-description"></p>
+        </div>
+        
+        <div class="weather-details">
+            <div class="detail-item">
+                <i class="fas fa-thermometer-half"></i>
+                <div>
+                    <label>Feels Like</label>
+                    <span id="feelsLike"></span>°C
+                </div>
+            </div>
+            
+            <div class="detail-item">
+                <i class="fas fa-droplet"></i>
+                <div>
+                    <label>Humidity</label>
+                    <span id="humidity"></span>%
+                </div>
+            </div>
+            
+            <div class="detail-item">
+                <i class="fas fa-wind"></i>
+                <div>
+                    <label>Wind Speed</label>
+                    <span id="windSpeed"></span> km/h
+                </div>
+            </div>
+            
+            <div class="detail-item">
+                <i class="fas fa-compass"></i>
+                <div>
+                    <label>Coordinates</label>
+                    <span id="coordinates"></span>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    // Handle form submission
+    document.getElementById('weatherForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const city = document.getElementById('cityInput').value;
+        const errorDiv = document.getElementById('errorMessage');
+        const weatherContainer = document.getElementById('weatherContainer');
+        
+        // Clear previous error
+        errorDiv.style.display = 'none';
+        errorDiv.textContent = '';
+        
+        try {
+            // Send request to Flask backend
+            const response = await fetch('/weather', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ city: city })
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                // Show error message
+                errorDiv.textContent = data.error || 'An error occurred. Please try again.';
+                errorDiv.style.display = 'block';
+                weatherContainer.style.display = 'none';
+                return;
+            }
+            
+            // Update weather display with fetched data
+            document.getElementById('cityName').textContent = data.city;
+            document.getElementById('regionInfo').textContent = 
+                data.region ? `${data.region}, ${data.country}` : data.country;
+            document.getElementById('temperature').textContent = data.temperature;
+            document.getElementById('weatherDescription').textContent = data.description;
+            document.getElementById('feelsLike').textContent = data.feels_like;
+            document.getElementById('humidity').textContent = data.humidity;
+            document.getElementById('windSpeed').textContent = data.wind_speed;
+            document.getElementById('coordinates').textContent = 
+                `${data.latitude.toFixed(2)}°, ${data.longitude.toFixed(2)}°`;
+            
+            // Set the weather icon
+            const iconElement = document.getElementById('weatherIcon');
+            iconElement.className = `fas fa-${data.icon}`;
+            
+            // Show weather container and hide error
+            weatherContainer.style.display = 'block';
+            
+        } catch (error) {
+            errorDiv.textContent = 'Network error. Please check your connection and try again.';
+            errorDiv.style.display = 'block';
+            weatherContainer.style.display = 'none';
+        }
+    });
+</script>
+
+{% endblock %}
